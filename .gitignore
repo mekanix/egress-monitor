@@ -1,5 +1,7 @@
 .depend
+.depend.*
 *.o
+*.pieo
 *.debug
 *.full
 *.1.gz
