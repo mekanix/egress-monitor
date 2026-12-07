@@ -216,13 +216,21 @@ handle_route(struct nlmsghdr *hdr, struct snl_parsed_route *route) {
   bool add = hdr->nlmsg_type == RTM_NEWROUTE;
   int inet = route->rtm_family == AF_INET ? 4 : 6;
   int fib = route->rta_table;
+#if __FreeBSD_version >= 1600000
+  uint32_t num_nhops = route->rta_multipath.count;
+  struct rta_mpath_nh **nhops =
+      (struct rta_mpath_nh **)route->rta_multipath.items;
+#else
+  uint32_t num_nhops = route->rta_multipath.num_nhops;
+  struct rta_mpath_nh **nhops = route->rta_multipath.nhops;
+#endif
 
   if (!selected_default(route) || fib < 0 || fib >= fibs) {
     return;
   }
-  if (route->rta_multipath.num_nhops != 0) {
-    for (uint32_t i = 0; i < route->rta_multipath.num_nhops; i++) {
-      update_egress(route->rta_multipath.nhops[i]->ifindex, inet, fib, add);
+  if (num_nhops != 0) {
+    for (uint32_t i = 0; i < num_nhops; i++) {
+      update_egress(nhops[i]->ifindex, inet, fib, add);
     }
   } else if (route->rta_oif != 0) {
     update_egress(route->rta_oif, inet, fib, add);
